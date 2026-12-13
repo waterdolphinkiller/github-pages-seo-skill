@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://waterdolphinkiller.github.io/github-pages-seo-skill/sitemap.xml

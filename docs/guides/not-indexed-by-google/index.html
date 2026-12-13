@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub Pages Not Indexed by Google — 5 Root Causes & Fixes</title>
+  <meta name="description" content="Diagnose and fix why your GitHub Pages site is not indexed by Google: missing .nojekyll, .github.io canonical conflicts, empty JS shells, orphan pages, and GSC errors.">
+  <link rel="canonical" href="https://waterdolphinkiller.github.io/github-pages-seo-skill/guides/not-indexed-by-google/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="GitHub Pages Not Indexed by Google — 5 Root Causes & Fixes">
+  <meta property="og:description" content="Step-by-step engineering checklist to resolve Google Search Console exclusions on GitHub Pages.">
+  <meta property="og:url" content="https://waterdolphinkiller.github.io/github-pages-seo-skill/guides/not-indexed-by-google/">
+  <meta name="twitter:card" content="summary">
+  <style>
+    :root { --bg:#0b0f14; --surface:#121821; --border:#243041; --text:#e6edf3; --muted:#8b9bb0; --accent:#34d399; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); line-height:1.7; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .wrap { max-width:820px; margin:0 auto; padding:0 24px; }
+    header { border-bottom:1px solid var(--border); padding:18px 0; }
+    nav { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; font-size:0.92rem; }
+    main { padding:44px 0 56px; }
+    h1 { font-size:2.1rem; line-height:1.2; margin:0 0 16px; }
+    h2 { font-size:1.35rem; margin:34px 0 10px; }
+    p, li { color:#c9d4e0; }
+    pre { background:var(--surface); border:1px solid var(--border); padding:14px 16px; border-radius:8px; overflow-x:auto; font-family:var(--mono); font-size:0.86rem; }
+    footer { border-top:1px solid var(--border); padding:28px 0 44px; color:var(--muted); font-size:0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav>
+        <a href="../../" style="font-family:var(--mono);font-weight:700;color:var(--text);">github-pages-seo-skill</a>
+        <div style="display:flex;gap:18px;">
+          <a href="../../">Home</a>
+          <a href="../sitemap-and-gsc/">Sitemap &amp; GSC Guide</a>
+          <a href="https://github.com/waterdolphinkiller/github-pages-seo-skill">GitHub</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Why Your GitHub Pages Site Is Not Indexed by Google (and How to Fix It)</h1>
+    <p>Publishing a static site to GitHub Pages takes minutes, yet many developers wait weeks only to find zero pages appearing in Google Search. In almost every case, Google Search Console reveals one of five platform-specific technical blockers rather than a manual penalty.</p>
+
+    <h2>1. Duplicate Without User-Selected Canonical (.github.io Leakage)</h2>
+    <p>When you attach a custom domain via a <code>CNAME</code> file, static site templates frequently keep emitting <code>&lt;link rel="canonical" href="https://username.github.io/repo/"&gt;</code>. Google sees two competing hosts and drops the custom domain URL from its index. Run the canonical rewriter to align every HTML file and your sitemap to a single HTTPS origin:</p>
+    <pre>python scripts/fix_gh_pages_seo.py --root ./docs --base-url https://yourdomain.com --all --rewrite-canonical</pre>
+
+    <h2>2. Missing .nojekyll Breaking Vite, Astro, and Next.js Assets</h2>
+    <p>By default, GitHub Pages runs Jekyll on published branches and ignores directories starting with an underscore such as <code>_next/</code>, <code>_astro/</code>, or <code>_assets/</code>. Googlebot fetches HTTP 404 for your stylesheets and JavaScript bundles, renders an empty viewport, and classifies the page as <em>Crawled - currently not indexed</em>. Placing an empty <code>.nojekyll</code> file at the published root fixes this immediately.</p>
+
+    <h2>3. Empty Client-Side JS Shells (Thin Content)</h2>
+    <p>Single-page React or Vue apps whose raw <code>index.html</code> contains only <code>&lt;div id="root"&gt;&lt;/div&gt;</code> often stall in Google's rendering queue. Pre-render at least 150 words of meaningful static copy, one clear <code>&lt;h1&gt;</code>, and unique metadata in every HTML route. Our v0.2 auditor flags pages with fewer than 30 visible words as a hard failure.</p>
+
+    <h2>4. Orphan Subpages With Zero Internal Links</h2>
+    <p>Even if a subpage is listed inside <code>sitemap.xml</code>, Googlebot deprioritizes URLs that receive zero internal links from your homepage or navigation bar, leaving them stuck as <em>Discovered - currently not indexed</em>. Link every important guide from your homepage and repository About URL.</p>
+
+    <h2>5. Accidental noindex or Missing Sitemap Submission</h2>
+    <p>Staging meta tags (<code>&lt;meta name="robots" content="noindex"&gt;</code>) or a <code>robots.txt</code> containing <code>Disallow: /</code> completely halt indexing. Next, follow our <a href="../sitemap-and-gsc/">GitHub Pages Sitemap &amp; Google Search Console Guide</a> to verify ownership and submit your generated <code>sitemap.xml</code>.</p>
+  </main>
+  <footer class="wrap">
+    <p><a href="../../">&larr; Back to GitHub Pages SEO Skill Home</a> · <a href="../sitemap-and-gsc/">Read Sitemap &amp; GSC Setup Guide &rarr;</a></p>
+  </footer>
+</body>
+</html>
