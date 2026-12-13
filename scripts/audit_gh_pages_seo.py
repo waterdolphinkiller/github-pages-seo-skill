@@ -308,8 +308,8 @@ def rel_path_to_url_path(rel_posix: str) -> str:
     if rel_posix == "index.html":
         return "/"
     if rel_posix.endswith("/index.html"):
-        return "/" + rel_posix[: -len("index.html")]
-    return "/" + rel_posix
+        rel_posix = rel_posix[: -len("index.html")]
+    return "/" + urllib.parse.quote(rel_posix, safe="/")
 
 
 def discover_html_files(root: Path) -> List[Path]:
