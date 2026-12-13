@@ -54,6 +54,8 @@ class TestGitHubPagesSEOSkillV3(unittest.TestCase):
                 self.assertEqual(rel_path_to_url_path(name), url)
             self.assertEqual(rel_path_to_url_path("why?.html"), "/why%3F.html")
             links = "".join(f'<a href="/repo{url}">Read</a>' for url in paths.values())
+            links = links.replace(paths["中文/index.html"], "/中文/index.html")
+            links = links.replace("/buy%20", "/buy ")
             (root / "index.html").write_text(links, encoding="utf-8")
             generate_sitemap(root, base, False)
             xml = ET.parse(root / "sitemap.xml")
@@ -64,6 +66,10 @@ class TestGitHubPagesSEOSkillV3(unittest.TestCase):
             checks = {c["id"]: c["status"] for c in run_audit(root, base)["checks"]}
             self.assertEqual(checks["SITEMAP_COVERAGE"], "PASS")
             self.assertEqual(checks["BROKEN_INTERNAL_LINKS"], "PASS")
+            self.assertEqual(checks["INTERNAL_LINK_ORPHANS"], "PASS")
+            links = links.replace("/中文/index.html", paths["中文/index.html"].lower())
+            (root / "index.html").write_text(links, encoding="utf-8")
+            checks = {c["id"]: c["status"] for c in run_audit(root, base)["checks"]}
             self.assertEqual(checks["INTERNAL_LINK_ORPHANS"], "PASS")
 
     def _create_broken_custom_domain_site(self, root: Path) -> None:

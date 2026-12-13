@@ -720,7 +720,11 @@ def run_audit(root: Path, base_url: Optional[str] = None, check_live: bool = Fal
         for src in indexable_pages:
             for href in src.internal_hrefs:
                 target = normalize_internal_target(href, src.url_path, effective_base, base_path_prefix)
-                if not target or target == src.url_path:
+                if not target:
+                    continue
+                # Match file URL encoding for raw Unicode, spaces and lowercase escapes.
+                target = urllib.parse.quote_from_bytes(urllib.parse.unquote_to_bytes(target), safe="/")
+                if target == src.url_path:
                     continue
                 if target in valid_paths:
                     inbound[target].add(src.rel_path)
