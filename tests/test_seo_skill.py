@@ -8,16 +8,70 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from xml.etree import ElementTree as ET
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 CLI_SCRIPT = SCRIPTS_DIR / "gh_pages_seo.py"
 
+sys.path.insert(0, str(SCRIPTS_DIR))
+from audit_gh_pages_seo import rel_path_to_url_path, run_audit
+from fix_gh_pages_seo import fix_robots_txt, generate_sitemap
+
 LONG_BODY = " ".join(["GitHub Pages static site SEO optimization and Google Search Console indexing checklist."] * 18)
 
 
 class TestGitHubPagesSEOSkillV3(unittest.TestCase):
+    def test_multi_sitemap_and_reserved_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            robots = root / "robots.txt"
+            base = "https://example.org"
+            news = "User-agent: CustomBot\nDisallow: /private/\nSitemap: https://example.org/news.xml\n"
+            main = "sitemap: https://example.org/sitemap.xml # main\n"
+            for original in (news + main, news):
+                robots.write_text(original, encoding="utf-8")
+                fix_robots_txt(root, base, False)
+                updated = robots.read_text(encoding="utf-8")
+                self.assertTrue(updated.startswith(original))
+                self.assertEqual(updated.count(base + "/sitemap.xml"), 1)
+                self.assertFalse(fix_robots_txt(root, base, False)["changed"])
+
+    def test_project_urls_round_trip(self) -> None:
+        paths = {
+            "buy #1.html": "/buy%20%231.html",
+            "a%20b.html": "/a%2520b.html",
+            "中文/index.html": "/%E4%B8%AD%E6%96%87/",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = "https://example.org/repo/"
+            for name, url in paths.items():
+                file = root / name
+                file.parent.mkdir(exist_ok=True)
+                file.write_text("<h1>Page</h1>", encoding="utf-8")
+                self.assertEqual(rel_path_to_url_path(name), url)
+            self.assertEqual(rel_path_to_url_path("why?.html"), "/why%3F.html")
+            links = "".join(f'<a href="/repo{url}">Read</a>' for url in paths.values())
+            links = links.replace(paths["中文/index.html"], "/中文/index.html")
+            links = links.replace("/buy%20", "/buy ")
+            (root / "index.html").write_text(links, encoding="utf-8")
+            generate_sitemap(root, base, False)
+            xml = ET.parse(root / "sitemap.xml")
+            self.assertEqual(
+                {loc.text for loc in xml.findall(".//{*}loc")},
+                {base + url.lstrip("/") for url in ["/", *paths.values()]},
+            )
+            checks = {c["id"]: c["status"] for c in run_audit(root, base)["checks"]}
+            self.assertEqual(checks["SITEMAP_COVERAGE"], "PASS")
+            self.assertEqual(checks["BROKEN_INTERNAL_LINKS"], "PASS")
+            self.assertEqual(checks["INTERNAL_LINK_ORPHANS"], "PASS")
+            links = links.replace("/中文/index.html", paths["中文/index.html"].lower())
+            (root / "index.html").write_text(links, encoding="utf-8")
+            checks = {c["id"]: c["status"] for c in run_audit(root, base)["checks"]}
+            self.assertEqual(checks["INTERNAL_LINK_ORPHANS"], "PASS")
+
     def _create_broken_custom_domain_site(self, root: Path) -> None:
         (root / "CNAME").write_text("example.com\n", encoding="utf-8")
         (root / "_assets").mkdir()
